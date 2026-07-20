@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vision Server Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f4f7fb;
+            --text-main: #1e293b;
+            --card-bg: #ffffff;
+            --border-color: #e2e8f0;
+            --accent-color: #f97316; /* Orange */
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+            --tab-active: #fff7ed;
+            --tab-active-border: #fdba74;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            background: #ffffff;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            z-index: 10;
+        }
+        
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .logo-container img {
+            height: 45px;
+            object-fit: contain;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #333;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        header h1::before {
+            content: '';
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            background-color: var(--success-color);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--success-color);
+        }
+
+        .main-layout {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .sidebar, .task-panel {
+            background: #ffffff;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            overflow-y: auto;
+        }
+
+        .sidebar {
+            width: 200px;
+            border-right: 1px solid var(--border-color);
+        }
+
+        .task-panel {
+            width: 300px;
+            border-left: 1px solid var(--border-color);
+        }
+
+        .sidebar h2, .task-panel h2 {
+            font-size: 1.1rem;
+            margin-top: 0;
+            margin-bottom: 0.5rem;
+            color: var(--text-main);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        .tab-button {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            background: var(--card-bg);
+            border-radius: 8px;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+            font-weight: 600;
+            color: var(--text-main);
+            text-align: left;
+        }
+
+        .tab-button:hover {
+            border-color: var(--tab-active-border);
+            background: #fdf8f5;
+            transform: translateX(4px);
+            color: var(--accent-color);
+        }
+
+        .tab-button.active {
+            background: var(--tab-active);
+            border-color: var(--tab-active-border);
+            color: var(--accent-color);
+            box-shadow: 0 2px 10px rgba(249, 115, 22, 0.15);
+        }
+
+        .container {
+            padding: 2rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-y: auto;
+        }
+
+        .camera-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 1280px;
+        }
+
+        .camera-header {
+            padding: 1rem 1.2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            background: #f8fafc;
+        }
+
+        .camera-title {
+            font-weight: 600;
+            font-size: 1.2rem;
+            margin: 0;
+        }
+
+        .status-badge {
+            font-size: 0.75rem;
+            padding: 4px 10px;
+            border-radius: 12px;
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success-color);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .video-container {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #000;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .video-feed {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+        
+        .loading-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(255,255,255,0.5);
+            font-size: 1rem;
+        }
+
+        /* Task List styles */
+        .task-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .task-item {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 15px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .task-name {
+            font-weight: 600;
+        }
+
+        .task-status {
+            font-size: 0.85rem;
+            font-weight: bold;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+        
+        .task-status.safe {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success-color);
+        }
+        
+        .task-status.occupied {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger-color);
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-container">
+            <img src="/assets/rtc_logo.png" alt="RTC Logo">
+            <h1>RTC Vision</h1>
+        </div>
+        <div class="ws-status" id="ws-status" style="font-size: 0.9rem; color: #64748b; font-weight: 600;">
+            WebSocket: Connecting...
+        </div>
+    </header>
+
+    <div class="main-layout">
+        <!-- Sidebar Tabs -->
+        <aside class="sidebar" id="sidebar-tabs">
+            <h2>Cameras</h2>
+            {% for cam in cameras %}
+            <button class="tab-button" data-id="{{ cam.id }}" data-name="{{ cam.name }}" onclick="selectCamera('{{ cam.id }}', '{{ cam.name }}', this)">
+                {{ cam.name }}
+            </button>
+            {% endfor %}
+        </aside>
+
+        <!-- Main Content -->
+        <div class="container">
+            <div class="camera-card" id="main-card" style="display: none;">
+                <div class="camera-header">
+                    <h3 class="camera-title" id="main-cam-title">Select a camera</h3>
+                    <span class="status-badge">Live</span>
+                </div>
+                <div class="video-container">
+                    <div class="loading-text" id="loading-txt">Loading Stream...</div>
+                    <img id="main-video-feed" src="" class="video-feed" alt="feed" onload="document.getElementById('loading-txt').style.display='none'" onerror="document.getElementById('loading-txt').innerText='Stream Offline'; document.getElementById('loading-txt').style.display='block';">
+                </div>
+            </div>
+        </div>
+
+        <!-- Task Panel (Right) -->
+        <aside class="task-panel" id="task-panel">
+            <h2>ROI Status</h2>
+            <ul class="task-list" id="roi-status-list">
+                <!-- Dynamically populated -->
+                <li style="color: #94a3b8; font-size: 0.9rem;">Waiting for data...</li>
+            </ul>
+        </aside>
+    </div>
+
+    <script>
+        let currentCamId = null;
+        let pollInterval = null;
+
+        function selectCamera(id, name, btnElement) {
+            currentCamId = id;
+
+            // Update active state in sidebar
+            document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+            if(btnElement) btnElement.classList.add('active');
+
+            // Show main card and update content
+            const mainCard = document.getElementById('main-card');
+            mainCard.style.display = 'flex';
+            
+            document.getElementById('main-cam-title').innerText = name;
+            
+            // Show loading
+            document.getElementById('loading-txt').innerText = 'Loading Stream...';
+            document.getElementById('loading-txt').style.display = 'block';
+
+            // Change image source
+            const videoFeed = document.getElementById('main-video-feed');
+            videoFeed.src = ""; // reset to abort current stream
+            setTimeout(() => {
+                videoFeed.src = "/video_feed/" + id + "?t=" + new Date().getTime();
+            }, 50);
+
+            // Restart polling
+            if(pollInterval) clearInterval(pollInterval);
+            pollStatus();
+            pollInterval = setInterval(pollStatus, 1000);
+        }
+
+        async function pollStatus() {
+            if(!currentCamId) return;
+            try {
+                const res = await fetch('/api/status/' + currentCamId);
+                if(res.ok) {
+                    const data = await res.json();
+                    updateTaskPanel(data);
+                }
+            } catch (e) {
+                console.error("Failed to fetch ROI status:", e);
+            }
+        }
+
+        function updateTaskPanel(statusData) {
+            const list = document.getElementById('roi-status-list');
+            list.innerHTML = "";
+            
+            const keys = Object.keys(statusData).sort();
+            
+            if(keys.length === 0) {
+                list.innerHTML = '<li style="color: #94a3b8; font-size: 0.9rem;">No ROIs configured</li>';
+                return;
+            }
+
+            keys.forEach(zoneId => {
+                const state = statusData[zoneId]; // "Safe" or "Occupied"
+                const li = document.createElement('li');
+                li.className = 'task-item';
+                
+                const spanName = document.createElement('span');
+                spanName.className = 'task-name';
+                spanName.innerText = zoneId;
+                
+                const spanStatus = document.createElement('span');
+                spanStatus.className = 'task-status ' + (state === 'Occupied' ? 'occupied' : 'safe');
+                spanStatus.innerText = state;
+
+                li.appendChild(spanName);
+                li.appendChild(spanStatus);
+                list.appendChild(li);
+            });
+        }
+
+        // Auto-select first camera on load
+        window.onload = () => {
+            const firstTab = document.querySelector('.tab-button');
+            if (firstTab) {
+                selectCamera(firstTab.dataset.id, firstTab.dataset.name, firstTab);
+            }
+        };
+
+        // Connect to existing C++ WebSocket for live AI slot states if it's running
+        const wsUrl = "ws://127.0.0.1:2112/ws/slot-states";
+        const wsStatusEl = document.getElementById('ws-status');
+        let ws;
+
+        function connect() {
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = function() {
+                wsStatusEl.innerText = "WebSocket: Connected";
+                wsStatusEl.style.color = "var(--success-color)";
+            };
+
+            ws.onclose = function() {
+                wsStatusEl.innerText = "WebSocket: Disconnected (Retrying...)";
+                wsStatusEl.style.color = "var(--danger-color)";
+                setTimeout(connect, 3000);
+            };
+            
+            ws.onerror = function() {
+                ws.close();
+            }
+        }
+        connect();
+    </script>
+</body>
+</html>

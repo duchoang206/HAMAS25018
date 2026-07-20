@@ -1,0 +1,3 @@
+/home/duc/Desktop/HAMAS25018/Yolo-Detector-CPP/build/_deps/onnxruntime-subbuild/CMakeFiles/onnxruntime-populate.dir
+/home/duc/Desktop/HAMAS25018/Yolo-Detector-CPP/build/_deps/onnxruntime-subbuild/CMakeFiles/edit_cache.dir
+/home/duc/Desktop/HAMAS25018/Yolo-Detector-CPP/build/_deps/onnxruntime-subbuild/CMakeFiles/rebuild_cache.dir

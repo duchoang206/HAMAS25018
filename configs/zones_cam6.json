@@ -1,56 +1,56 @@
 {
-  "source": "C:\\Users\\longn\\PyCharmMiscProject\\HAMAS25018\\dataTest\\imageTest\\Cam6\\img.jpg",
-  "target_object": "trolley",
+  "source": "/home/duc/Desktop/HAMAS25018/dataTest/imageTest/Cam6/img.jpg",
+  "target_object": "pallet",
   "zones": [
     {
-      "zone_id": "16",
-      "target_object": "trolley",
+      "zone_id": "1",
+      "target_object": "pallet",
       "polygon": [
         [
-          0.333333,
-          0.651852
+          0.272917,
+          0.554321
         ],
         [
-          0.450694,
-          0.651852
+          0.217361,
+          0.874074
         ],
         [
-          0.450694,
-          0.864198
+          0.526389,
+          0.948148
         ],
         [
-          0.333333,
-          0.864198
+          0.541667,
+          0.587654
         ],
         [
-          0.333333,
-          0.651852
+          0.272917,
+          0.554321
         ]
       ]
     },
     {
-      "zone_id": "17",
-      "target_object": "trolley",
+      "zone_id": "2",
+      "target_object": "pallet",
       "polygon": [
         [
-          0.663889,
-          0.7
+          0.583333,
+          0.592593
         ],
         [
-          0.774306,
-          0.7
+          0.577083,
+          0.949383
         ],
         [
-          0.774306,
-          0.88642
+          0.868056,
+          0.937037
         ],
         [
-          0.663889,
-          0.88642
+          0.835417,
+          0.617284
         ],
         [
-          0.663889,
-          0.7
+          0.583333,
+          0.592593
         ]
       ]
     }

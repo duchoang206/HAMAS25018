@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Vision Server WebSocket Test</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background-color: #f4f4f9; }
+        #log { background: #1e1e1e; color: #00ff00; padding: 15px; height: 400px; overflow-y: auto; font-family: monospace; border-radius: 5px; }
+        .occupied { color: #ff4d4d; font-weight: bold; }
+        .empty { color: #4CAF50; font-weight: bold; }
+        .card { background: white; padding: 15px; margin-bottom: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body>
+    <h2>C++ Vision Server Real-time Monitor</h2>
+    <div class="card">
+        <p><strong>Status:</strong> <span id="status" style="color: gray">Disconnected</span></p>
+        <button onclick="connect()">Connect</button>
+        <button onclick="disconnect()">Disconnect</button>
+    </div>
+    
+    <div class="card">
+        <h3>Live Slot States</h3>
+        <ul id="slot-list"></ul>
+    </div>
+
+    <div class="card">
+        <h3>Raw Logs</h3>
+        <div id="log"></div>
+    </div>
+
+    <script>
+        let ws;
+        function log(msg) {
+            const el = document.getElementById('log');
+            el.innerHTML += msg + '<br>';
+            el.scrollTop = el.scrollHeight;
+        }
+
+        function connect() {
+            if (ws) { ws.close(); }
+            const wsUrl = "ws://127.0.0.1:2112/ws/slot-states";
+            log("Connecting to " + wsUrl + "...");
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = function() {
+                document.getElementById('status').innerText = "Connected";
+                document.getElementById('status').style.color = "green";
+                log("Connection established!");
+            };
+
+            ws.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                log("Received: " + JSON.stringify(data));
+                
+                const ul = document.getElementById('slot-list');
+                ul.innerHTML = ""; // clear list
+                if (data.slots && data.slots.length > 0) {
+                    data.slots.forEach(slot => {
+                        const li = document.createElement("li");
+                        const stateClass = slot.state === "Occupied" ? "occupied" : "empty";
+                        li.innerHTML = `Camera: ${slot.camera_id} | Zone: ${slot.zone_id} | State: <span class="${stateClass}">${slot.state}</span> | Confidence: ${slot.score.toFixed(2)}`;
+                        ul.appendChild(li);
+                    });
+                } else {
+                    ul.innerHTML = "<li>No slots detected yet. Waiting for AI inference...</li>";
+                }
+            };
+
+            ws.onclose = function() {
+                document.getElementById('status').innerText = "Disconnected";
+                document.getElementById('status').style.color = "red";
+                log("Connection closed.");
+            };
+
+            ws.onerror = function(err) {
+                log("WebSocket Error! Is the C++ server running?");
+            };
+        }
+
+        function disconnect() {
+            if (ws) {
+                ws.close();
+            }
+        }
+    </script>
+</body>
+</html>

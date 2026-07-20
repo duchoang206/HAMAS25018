@@ -1,6 +1,7 @@
 import sys
 import json
 from pathlib import Path
+import argparse
 
 import cv2
 import numpy as np
@@ -9,10 +10,12 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from core.path_utils import resolve_project_path
-
-
-class RectROIDesigner:
+def resolve_project_path(path_str):
+    p = Path(path_str)
+    if p.is_absolute():
+        return p
+    return PROJECT_ROOT / p
+class PolygonROIDesigner:
     def __init__(self, source_path: str, output_path: str, target_object: str, scale: float = 0.75):
         self.source_path = resolve_project_path(source_path)
         self.output_path = resolve_project_path(output_path)
@@ -26,10 +29,23 @@ class RectROIDesigner:
         self.display_height = int(self.original_height * self.scale)
         self.display_image = cv2.resize(self.original_image, (self.display_width, self.display_height))
 
-        self.window_name = "Rect ROI Designer"
-        self.start_point = None
-        self.current_rect = None
+        self.window_name = f"Polygon ROI Designer - {self.output_path.name}"
+        self.current_polygon = []  # List of normalized (x,y)
         self.zones = []
+        
+        # Load existing zones if any
+        self._load_existing_zones()
+
+    def _load_existing_zones(self):
+        if self.output_path.exists():
+            try:
+                with open(self.output_path, 'r') as f:
+                    data = json.load(f)
+                    if 'zones' in data:
+                        self.zones = data['zones']
+                        print(f"Loaded {len(self.zones)} existing zones from {self.output_path}")
+            except Exception as e:
+                print(f"Failed to load existing zones: {e}")
 
     def _load_source(self, source_path: Path) -> np.ndarray:
         if not source_path.exists():
@@ -54,20 +70,7 @@ class RectROIDesigner:
     def _to_normalized(self, x_disp: int, y_disp: int) -> tuple[float, float]:
         x_orig = x_disp / self.scale
         y_orig = y_disp / self.scale
-        return x_orig / self.original_width, y_orig / self.original_height
-
-    def _rect_to_polygon(self, p1, p2):
-        x1, y1 = p1
-        x2, y2 = p2
-        left, right = sorted([x1, x2])
-        top, bottom = sorted([y1, y2])
-        return [
-            [round(left, 6), round(top, 6)],
-            [round(right, 6), round(top, 6)],
-            [round(right, 6), round(bottom, 6)],
-            [round(left, 6), round(bottom, 6)],
-            [round(left, 6), round(top, 6)],
-        ]
+        return round(x_orig / self.original_width, 6), round(y_orig / self.original_height, 6)
 
     def _polygon_to_display_points(self, polygon):
         points = []
@@ -79,15 +82,14 @@ class RectROIDesigner:
 
     def _mouse_callback(self, event, x, y, flags, param):
         if event == cv2.EVENT_LBUTTONDOWN:
-            if self.start_point is None:
-                self.start_point = self._to_normalized(x, y)
-                self.current_rect = None
-                print(f"Start point: ({self.start_point[0]:.6f}, {self.start_point[1]:.6f})")
+            if len(self.current_polygon) < 4:
+                point = self._to_normalized(x, y)
+                self.current_polygon.append(point)
+                print(f"Added point {len(self.current_polygon)}: ({point[0]:.6f}, {point[1]:.6f})")
+                if len(self.current_polygon) == 4:
+                    print("4 points collected! Press 'Enter' to save this zone.")
             else:
-                end_point = self._to_normalized(x, y)
-                self.current_rect = self._rect_to_polygon(self.start_point, end_point)
-                self.start_point = None
-                print("Rectangle created. Press Enter to save.")
+                print("You already have 4 points. Press 'Enter' to save, or 'C' to clear.")
 
     def _draw_saved_zones(self, canvas):
         for zone in self.zones:
@@ -95,36 +97,51 @@ class RectROIDesigner:
             overlay = canvas.copy()
             cv2.fillPoly(overlay, [pts], (0, 180, 0))
             cv2.addWeighted(overlay, 0.15, canvas, 0.85, 0, canvas)
-            cv2.polylines(canvas, [pts], True, (0, 180, 0), 2)
+            cv2.polylines(canvas, [pts], True, (0, 255, 255), 2)  # Yellow border
             cv2.putText(canvas, zone["zone_id"], tuple(pts[0]), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
 
-    def _draw_current_rect(self, canvas):
-        if self.current_rect is None:
+    def _draw_current_polygon(self, canvas):
+        if not self.current_polygon:
             return
-        pts = self._polygon_to_display_points(self.current_rect)
-        cv2.polylines(canvas, [pts], True, (0, 0, 255), 2)
+            
+        pts = self._polygon_to_display_points(self.current_polygon)
+        
+        # Draw points
+        for p in pts:
+            cv2.circle(canvas, tuple(p), 4, (0, 0, 255), -1)
+            
+        # Draw lines
+        if len(pts) > 1:
+            cv2.polylines(canvas, [pts], isClosed=False, color=(0, 0, 255), thickness=2)
+            
+        # Draw closing line if 4 points are reached
+        if len(pts) == 4:
+            cv2.polylines(canvas, [pts], isClosed=True, color=(0, 0, 255), thickness=2)
 
     def _draw_help(self, canvas):
         lines = [
-            "Left Click 1 : rectangle start",
-            "Left Click 2 : rectangle end",
-            "Enter        : save current rectangle",
-            "C            : clear current rectangle",
-            "R            : remove last saved zone",
-            "S            : save JSON",
-            "Q            : quit",
+            "Left Click : add point to polygon (4 points per zone)",
+            "Enter      : save current polygon",
+            "C          : clear current polygon points",
+            "R          : remove last saved zone",
+            "S          : save JSON to file",
+            "Q          : quit",
         ]
         y = 25
         for line in lines:
             cv2.putText(canvas, line, (15, y), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
             y += 28
 
-    def _save_current_rect(self):
-        if self.current_rect is None:
-            print("No rectangle to save.")
+    def _save_current_polygon(self):
+        if len(self.current_polygon) < 3:
+            print("Need at least 3 points to form a polygon.")
             return
 
-        zone_id = input("Enter zone id (e.g. A1, B2, C3): ").strip()
+        # Close the polygon by appending the first point at the end (for consistency with old JSON format)
+        closed_polygon = list(self.current_polygon)
+        closed_polygon.append(closed_polygon[0])
+
+        zone_id = input("Enter zone id (e.g. Zone 1, Zone 2): ").strip()
         if not zone_id:
             print("Zone id cannot be empty.")
             return
@@ -133,10 +150,10 @@ class RectROIDesigner:
             {
                 "zone_id": zone_id,
                 "target_object": self.target_object,
-                "polygon": self.current_rect,
+                "polygon": closed_polygon,
             }
         )
-        self.current_rect = None
+        self.current_polygon = []
         print(f"Saved zone: {zone_id}")
 
     def _remove_last_zone(self):
@@ -163,17 +180,16 @@ class RectROIDesigner:
         while True:
             canvas = self.display_image.copy()
             self._draw_saved_zones(canvas)
-            self._draw_current_rect(canvas)
+            self._draw_current_polygon(canvas)
             self._draw_help(canvas)
             cv2.imshow(self.window_name, canvas)
 
             key = cv2.waitKey(20) & 0xFF
-            if key == 13:
-                self._save_current_rect()
+            if key == 13: # Enter
+                self._save_current_polygon()
             elif key == ord("c"):
-                self.start_point = None
-                self.current_rect = None
-                print("Cleared current rectangle.")
+                self.current_polygon = []
+                print("Cleared current polygon points.")
             elif key == ord("r"):
                 self._remove_last_zone()
             elif key == ord("s"):
@@ -185,10 +201,22 @@ class RectROIDesigner:
 
 
 if __name__ == "__main__":
-    tool = RectROIDesigner(
-        source_path="dataTest/imageTest/Cam6/img.jpg",
-        output_path="configs/zones_cam6.json",
-        target_object="trolley",
+    parser = argparse.ArgumentParser(description="Polygon ROI Designer")
+    parser.add_argument("--cam", type=int, default=1, help="Camera ID to design ROIs for (1-6)")
+    args = parser.parse_args()
+    
+    cam_id = args.cam
+    
+    # We assume test images exist for Cam1, Cam2, etc.
+    # Adjust paths as needed for actual images
+    img_path = f"dataTest/imageTest/Cam{cam_id}/img.png"
+    if not Path(img_path).exists():
+        img_path = f"dataTest/imageTest/Cam{cam_id}/img.jpg"
+        
+    tool = PolygonROIDesigner(
+        source_path=img_path,
+        output_path=f"configs/zones_cam{cam_id}.json",
+        target_object="pallet",
         scale=0.75,
     )
     tool.run()

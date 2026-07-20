@@ -1,0 +1,14 @@
+# Target labels
+ asio-populate
+# Source files and their labels
+/home/duc/Desktop/HAMAS25018/Yolo-Detector-CPP/build/_deps/asio-subbuild/CMakeFiles/asio-populate
+/home/duc/Desktop/HAMAS25018/Yolo-Detector-CPP/build/_deps/asio-subbuild/CMakeFiles/asio-populate.rule
+/home/duc/Desktop/HAMAS25018/Yolo-Detector-CPP/build/_deps/asio-subbuild/CMakeFiles/asio-populate-complete.rule
+/home/duc/Desktop/HAMAS25018/Yolo-Detector-CPP/build/_deps/asio-subbuild/asio-populate-prefix/src/asio-populate-stamp/asio-populate-build.rule
+/home/duc/Desktop/HAMAS25018/Yolo-Detector-CPP/build/_deps/asio-subbuild/asio-populate-prefix/src/asio-populate-stamp/asio-populate-configure.rule
+/home/duc/Desktop/HAMAS25018/Yolo-Detector-CPP/build/_deps/asio-subbuild/asio-populate-prefix/src/asio-populate-stamp/asio-populate-download.rule
+/home/duc/Desktop/HAMAS25018/Yolo-Detector-CPP/build/_deps/asio-subbuild/asio-populate-prefix/src/asio-populate-stamp/asio-populate-install.rule
+/home/duc/Desktop/HAMAS25018/Yolo-Detector-CPP/build/_deps/asio-subbuild/asio-populate-prefix/src/asio-populate-stamp/asio-populate-mkdir.rule
+/home/duc/Desktop/HAMAS25018/Yolo-Detector-CPP/build/_deps/asio-subbuild/asio-populate-prefix/src/asio-populate-stamp/asio-populate-patch.rule
+/home/duc/Desktop/HAMAS25018/Yolo-Detector-CPP/build/_deps/asio-subbuild/asio-populate-prefix/src/asio-populate-stamp/asio-populate-test.rule
+/home/duc/Desktop/HAMAS25018/Yolo-Detector-CPP/build/_deps/asio-subbuild/asio-populate-prefix/src/asio-populate-stamp/asio-populate-update.rule
