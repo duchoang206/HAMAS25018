@@ -72,6 +72,7 @@ class CameraStream:
             self.last_zone_mtime = os.path.getmtime(self.zone_config_path)
             
         self.zone_states = {z.get('zone_id', f"Zone_{i}"): "Safe" for i, z in enumerate(self.zones)}
+        self.zone_occupied_since = {}
 
         self.thread = threading.Thread(target=self.update, daemon=True)
         self.thread.start()
@@ -139,6 +140,7 @@ class CameraStream:
                 h, w = frame.shape[:2]
                 new_zone_states = {}
                 zone_polygons_display = []
+                current_time = time.time()
                 
                 for i, zone in enumerate(self.zones):
                     z_id = zone.get('zone_id', f"Zone_{i}")
@@ -163,15 +165,34 @@ class CameraStream:
                                     is_occupied = True
                                     break
                                     
-                    new_zone_states[z_id] = "Occupied" if is_occupied else "Safe"
+                    prev_state = self.zone_states.get(z_id, "Safe")
+                    if is_occupied:
+                        if prev_state != "Occupied":
+                            self.zone_occupied_since[z_id] = current_time
+                        new_zone_states[z_id] = "Occupied"
+                    else:
+                        if prev_state == "Occupied":
+                            duration = current_time - self.zone_occupied_since.get(z_id, current_time)
+                            if duration < 5.0: # Thresh 5s for passing object
+                                new_zone_states[z_id] = "Unknown"
+                            else:
+                                new_zone_states[z_id] = "Safe"
+                        else:
+                            new_zone_states[z_id] = prev_state if prev_state == "Unknown" else "Safe"
 
                 self.zone_states = new_zone_states
 
                 # Draw ROIs (Yellow borders)
                 for (z_id, pts) in zone_polygons_display:
                     state = self.zone_states[z_id]
-                    # Color: Green if Safe, Red if Occupied
-                    poly_color = (0, 255, 0) if state == "Safe" else (0, 0, 255)
+                    # Color: Green if Safe, Red if Occupied, Orange if Unknown
+                    if state == "Safe":
+                        poly_color = (0, 255, 0)
+                    elif state == "Occupied":
+                        poly_color = (0, 0, 255)
+                    else:
+                        poly_color = (0, 165, 255)
+
                     cv2.polylines(frame, [pts], True, (0, 255, 255), 2) # Yellow borders as requested
                     # Draw text ID in the center
                     if len(pts) > 0:

@@ -249,6 +249,11 @@
             background: rgba(239, 68, 68, 0.2);
             color: var(--danger-color);
         }
+        
+        .task-status.unknown {
+            background: rgba(245, 158, 11, 0.2);
+            color: #d97706;
+        }
 
     </style>
 </head>
@@ -367,7 +372,10 @@
                 spanName.innerText = zoneId;
                 
                 const spanStatus = document.createElement('span');
-                spanStatus.className = 'task-status ' + (state === 'Occupied' ? 'occupied' : 'safe');
+                let cssClass = 'safe';
+                if(state === 'Occupied') cssClass = 'occupied';
+                else if(state === 'Unknown') cssClass = 'unknown';
+                spanStatus.className = 'task-status ' + cssClass;
                 spanStatus.innerText = state;
 
                 li.appendChild(spanName);
