@@ -72,7 +72,8 @@ class CameraStream:
             self.last_zone_mtime = os.path.getmtime(self.zone_config_path)
             
         self.zone_states = {z.get('zone_id', f"Zone_{i}"): "Safe" for i, z in enumerate(self.zones)}
-        self.zone_occupied_since = {}
+        self.zone_last_seen = {}
+        self.zone_first_seen = {}
 
         self.thread = threading.Thread(target=self.update, daemon=True)
         self.thread.start()
@@ -122,19 +123,20 @@ class CameraStream:
                         current_boxes = []
                         for box in boxes:
                             conf = float(box.conf[0].cpu().numpy())
-                            if conf > 0.4:  # Filter out low confidence detections
+                            if conf > 0.15:  # Lower base threshold to allow zone-specific overrides
                                 x1, y1, x2, y2 = box.xyxy[0].cpu().numpy().astype(int)
                                 cls_id = int(box.cls[0].cpu().numpy())
                                 label = results[0].names[cls_id]
                                 current_boxes.append((x1, y1, x2, y2, conf, label))
                         self.last_boxes = current_boxes
 
-                # Draw YOLO bounding boxes for debugging
+                # Draw YOLO bounding boxes for debugging (only draw if > 0.4 to avoid visual clutter)
                 for (x1, y1, x2, y2, conf, label) in self.last_boxes:
-                    color = (0, 165, 255) if label.lower() == 'pallet' else (255, 0, 255)
-                    cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2)
-                    text = f"{label} {conf:.2f}"
-                    cv2.putText(frame, text, (x1, max(y1 - 10, 0)), cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
+                    if conf > 0.4:
+                        color = (0, 165, 255) if label.lower() == 'pallet' else (255, 0, 255)
+                        cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2)
+                        text = f"{label} {conf:.2f}"
+                        cv2.putText(frame, text, (x1, max(y1 - 10, 0)), cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
 
                 # Evaluate Zone States based on Bounding Boxes center points
                 h, w = frame.shape[:2]
@@ -159,26 +161,44 @@ class CameraStream:
                         # Check intersection
                         for (x1, y1, x2, y2, conf, label) in self.last_boxes:
                             if label.lower() in ['pallet', 'trolley']:
+                                min_conf = zone.get('min_conf', 0.4)
+                                if conf < min_conf:
+                                    continue
+                                
                                 # If the ROI's floor center point is inside the tall vertical bounding box of the pallet,
                                 # it means the pallet is physically standing on top of this ROI.
                                 if x1 <= poly_cx <= x2 and y1 <= poly_cy <= y2:
                                     is_occupied = True
+                                    # Also draw this specific low-conf bounding box if it triggered an occupation
+                                    if conf <= 0.4:
+                                        color = (0, 165, 255)
+                                        cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2)
+                                        cv2.putText(frame, f"{label} {conf:.2f}", (x1, max(y1 - 10, 0)), cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
                                     break
                                     
                     prev_state = self.zone_states.get(z_id, "Safe")
+                    enter_delay = zone.get('enter_delay', 0.0)
+
                     if is_occupied:
-                        if prev_state != "Occupied":
-                            self.zone_occupied_since[z_id] = current_time
-                        new_zone_states[z_id] = "Occupied"
-                    else:
+                        last = self.zone_last_seen.get(z_id, 0)
+                        if current_time - last > 1.0:
+                            self.zone_first_seen[z_id] = current_time
+                        self.zone_last_seen[z_id] = current_time
+                        
                         if prev_state == "Occupied":
-                            duration = current_time - self.zone_occupied_since.get(z_id, current_time)
-                            if duration < 5.0: # Thresh 5s for passing object
-                                new_zone_states[z_id] = "Unknown"
+                            new_zone_states[z_id] = "Occupied"
+                        else:
+                            first = self.zone_first_seen.get(z_id, current_time)
+                            if current_time - first >= enter_delay:
+                                new_zone_states[z_id] = "Occupied"
                             else:
                                 new_zone_states[z_id] = "Safe"
+                    else:
+                        last_seen = self.zone_last_seen.get(z_id, 0)
+                        if current_time - last_seen < 5.0:
+                            new_zone_states[z_id] = "Occupied" # Hold state for 5s to prevent flickering
                         else:
-                            new_zone_states[z_id] = prev_state if prev_state == "Unknown" else "Safe"
+                            new_zone_states[z_id] = "Safe"
 
                 self.zone_states = new_zone_states
 
@@ -259,6 +279,15 @@ def init_streams():
 def index():
     cam_list = [{"id": cam_id, "name": s.name} for cam_id, s in streams.items()]
     return render_template('index.html', cameras=cam_list)
+
+@app.route('/webrtc')
+def webrtc_dashboard():
+    dashboard_path = PROJECT_ROOT / 'tools' / 'webrtc_dashboard.html'
+    if dashboard_path.exists():
+        with open(dashboard_path, 'r', encoding='utf-8') as f:
+            return f.read()
+    return "Dashboard not found", 404
+
 
 def gen_frames(camera_id):
     stream = streams.get(camera_id)

@@ -1,68 +1,44 @@
 [
   {
     "camera_id": "1",
-    "camera_type": "slot_pallet",
     "name": "Camera 1",
     "source_type": "rtsp",
     "source_path": "rtsp://admin:rtctech!@192.168.53.66:554/Streaming/Channels/101",
-    "model_path": "weights/best.pt",
-    "zone_config": "configs/zones_cam1.json",
-    "infer_every_n_frames": 2,
     "enabled": true
   },
   {
     "camera_id": "2",
-    "camera_type": "slot_pallet",
     "name": "Camera 2",
     "source_type": "rtsp",
     "source_path": "rtsp://admin:rtctech!@192.168.53.65:554/Streaming/Channels/101",
-    "model_path": "weights/best.pt",
-    "zone_config": "configs/zones_cam2.json",
-    "infer_every_n_frames": 2,
     "enabled": true
   },
   {
     "camera_id": "3",
-    "camera_type": "slot_pallet",
     "name": "Camera 3",
     "source_type": "rtsp",
     "source_path": "rtsp://admin:rtctech!@192.168.53.69:554/Streaming/Channels/101",
-    "model_path": "weights/best.pt",
-    "zone_config": "configs/zones_cam3.json",
-    "infer_every_n_frames": 2,
     "enabled": true
   },
   {
     "camera_id": "4",
-    "camera_type": "slot_pallet",
     "name": "Camera 4",
     "source_type": "rtsp",
     "source_path": "rtsp://admin:rtctech!@192.168.53.67:554/Streaming/Channels/101",
-    "model_path": "weights/best.pt",
-    "zone_config": "configs/zones_cam4.json",
-    "infer_every_n_frames": 2,
     "enabled": true
   },
   {
     "camera_id": "5",
-    "camera_type": "slot_trolley",
     "name": "Camera 5",
     "source_type": "rtsp",
     "source_path": "rtsp://admin:rtctech!@192.168.53.68:554/Streaming/Channels/101",
-    "model_path": "weights/best.pt",
-    "zone_config": "configs/zones_cam5.json",
-    "infer_every_n_frames": 2,
     "enabled": true
   },
   {
     "camera_id": "6",
-    "camera_type": "slot_trolley",
     "name": "Camera 6",
     "source_type": "rtsp",
     "source_path": "rtsp://admin:rtctech!@192.168.53.70:554/Streaming/Channels/101",
-    "model_path": "weights/best.pt",
-    "zone_config": "configs/zones_cam6.json",
-    "infer_every_n_frames": 2,
     "enabled": true
   }
 ]

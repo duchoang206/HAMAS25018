@@ -1,0 +1,22 @@
+webrtc: yes
+webrtcAddress: :9000
+
+paths:
+  cam1:
+    runOnInit: ./ffmpeg -hide_banner -loglevel error -rtsp_transport tcp -i "rtsp://admin:rtctech!@192.168.53.66:554/Streaming/Channels/102" -c:v libx264 -preset ultrafast -tune zerolatency -b:v 400k -f rtsp rtsp://127.0.0.1:$RTSP_PORT/$MTX_PATH
+    runOnInitRestart: yes
+  cam2:
+    runOnInit: ./ffmpeg -hide_banner -loglevel error -rtsp_transport tcp -i "rtsp://admin:rtctech!@192.168.53.65:554/Streaming/Channels/102" -c:v libx264 -preset ultrafast -tune zerolatency -b:v 400k -f rtsp rtsp://127.0.0.1:$RTSP_PORT/$MTX_PATH
+    runOnInitRestart: yes
+  cam3:
+    runOnInit: ./ffmpeg -hide_banner -loglevel error -rtsp_transport tcp -i "rtsp://admin:rtctech!@192.168.53.69:554/Streaming/Channels/102" -c:v libx264 -preset ultrafast -tune zerolatency -b:v 400k -f rtsp rtsp://127.0.0.1:$RTSP_PORT/$MTX_PATH
+    runOnInitRestart: yes
+  cam4:
+    runOnInit: ./ffmpeg -hide_banner -loglevel error -rtsp_transport tcp -i "rtsp://admin:rtctech!@192.168.53.67:554/Streaming/Channels/102" -c:v libx264 -preset ultrafast -tune zerolatency -b:v 400k -f rtsp rtsp://127.0.0.1:$RTSP_PORT/$MTX_PATH
+    runOnInitRestart: yes
+  cam5:
+    runOnInit: ./ffmpeg -hide_banner -loglevel error -rtsp_transport tcp -i "rtsp://admin:rtctech!@192.168.53.68:554/Streaming/Channels/102" -c:v libx264 -preset ultrafast -tune zerolatency -b:v 400k -f rtsp rtsp://127.0.0.1:$RTSP_PORT/$MTX_PATH
+    runOnInitRestart: yes
+  cam6:
+    runOnInit: ./ffmpeg -hide_banner -loglevel error -rtsp_transport tcp -i "rtsp://admin:rtctech!@192.168.53.70:554/Streaming/Channels/102" -c:v libx264 -preset ultrafast -tune zerolatency -b:v 400k -f rtsp rtsp://127.0.0.1:$RTSP_PORT/$MTX_PATH
+    runOnInitRestart: yes

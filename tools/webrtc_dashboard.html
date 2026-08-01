@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebRTC Cameras Dashboard</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #121212;
+            color: #ffffff;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #4CAF50;
+        }
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            padding: 10px;
+        }
+        .cam-box {
+            background: #1e1e1e;
+            border-radius: 8px;
+            padding: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .cam-box h2 {
+            margin-top: 0;
+            font-size: 1.2rem;
+            color: #ccc;
+        }
+        .video-wrapper {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #000;
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        /* Mobile responsive */
+        @media (max-width: 1200px) {
+            .grid-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (max-width: 768px) {
+            .grid-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>WebRTC Cameras Dashboard (Port 9000)</h1>
+    <div class="grid-container">
+        <div class="cam-box">
+            <h2>Camera 1 (Slot Pallet)</h2>
+            <div class="video-wrapper">
+                <iframe src="http://192.168.53.32:9000/cam1/" scrolling="no"></iframe>
+            </div>
+        </div>
+        <div class="cam-box">
+            <h2>Camera 2 (Slot Pallet)</h2>
+            <div class="video-wrapper">
+                <iframe src="http://192.168.53.32:9000/cam2/" scrolling="no"></iframe>
+            </div>
+        </div>
+        <div class="cam-box">
+            <h2>Camera 3 (Slot Pallet)</h2>
+            <div class="video-wrapper">
+                <iframe src="http://192.168.53.32:9000/cam3/" scrolling="no"></iframe>
+            </div>
+        </div>
+        <div class="cam-box">
+            <h2>Camera 4 (Slot Pallet)</h2>
+            <div class="video-wrapper">
+                <iframe src="http://192.168.53.32:9000/cam4/" scrolling="no"></iframe>
+            </div>
+        </div>
+        <div class="cam-box">
+            <h2>Camera 5 (Slot Trolley)</h2>
+            <div class="video-wrapper">
+                <iframe src="http://192.168.53.32:9000/cam5/" scrolling="no"></iframe>
+            </div>
+        </div>
+        <div class="cam-box">
+            <h2>Camera 6 (Slot Trolley)</h2>
+            <div class="video-wrapper">
+                <iframe src="http://192.168.53.32:9000/cam6/" scrolling="no"></iframe>
+            </div>
+        </div>
+    </div>
+    <script>
+        // Adjust the IP dynamically if accessed from another host
+        window.onload = function() {
+            var host = window.location.hostname || "192.168.53.77";
+            var iframes = document.querySelectorAll('iframe');
+            iframes.forEach((iframe, index) => {
+                iframe.src = 'http://' + host + ':9000/cam' + (index + 1) + '/';
+            });
+        };
+    </script>
+</body>
+</html>
